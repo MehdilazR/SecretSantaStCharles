@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Secret Santa</title>
+<title>Secret Santa St Charles</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style id="css">
@@ -95,7 +95,7 @@ const DKEY='secret-santa-brouillon';
 const fromHash=()=>{const m=location.hash.match(/^#s=(.+)$/);return m?unb64u(m[1]):null};
 let S=fromHash(),guest=!!(S&&S.draw);
 if(!guest){try{S=JSON.parse(localStorage.getItem(DKEY))}catch(e){S=null}}
-if(!S||typeof S!=='object')S={title:'Secret Santa',people:[],draw:null};
+if(!S||typeof S!=='object')S={title:'Secret Santa St Charles',people:[],draw:null};
 if(!Array.isArray(S.people))S.people=[];
 let view=guest?'home':'admin',cur=null,busy=false,msg=null,newKid=false,confirmReset=false,copied=false;
 const shareUrl=()=>location.href.split('#')[0]+'#s='+b64u({title:S.title,people:S.people.map(p=>({id:p.id,name:p.name,kid:p.kid})),draw:S.draw});
@@ -115,7 +115,7 @@ const keep=()=>{if(!guest){try{localStorage.setItem(DKEY,JSON.stringify(S))}catc
 const families=()=>[...new Set(S.people.map(p=>(p.fam||'').trim()).filter(Boolean))];
 
 const bow=`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" width="48" height="32" rx="5" fill="#e63946"/><rect x="5" y="18" width="54" height="12" rx="4" fill="#ff5a66"/><rect x="28" y="18" width="8" height="40" fill="#fff"/><path d="M32 18c-6-12-20-12-18-3 1 5 10 4 18 3zM32 18c6-12 20-12 18-3-1 5-10 4-18 3z" fill="#fff"/><rect x="5" y="28" width="54" height="3" fill="rgba(0,0,0,.15)"/></svg>`;
-const hero=(sub)=>`<header class="hero">${bow}<div><h1>${esc(S.title||'Secret Santa')}</h1>${sub?`<p>${sub}</p>`:''}</div></header>`;
+const hero=(sub)=>`<header class="hero">${bow}<div><h1>${esc(S.title||'Secret Santa St Charles')}</h1>${sub?`<p>${sub}</p>`:''}</div></header>`;
 
 function runDraw(){
   const A=adults(),K=kids();
@@ -185,7 +185,7 @@ function adminView(){
     :`<div class="row"><button class="btn" data-a="draw" ${busy?'disabled':''}>Lancer le tirage au sort</button></div>`;
   return hero('Espace organisateur')+`<section class="panel">${done}
    ${S.draw?'':`<h2>Les invités</h2><p class="sub">Les adultes offrent un cadeau à un autre adulte, et parfois à un enfant. Les enfants reçoivent sans offrir.</p>
-   <label class="l" for="ttl">Nom de la soirée</label><input id="ttl" class="ttl" data-a="title" value="${esc(S.title||'')}" placeholder="Secret Santa" style="margin-bottom:18px">
+   <label class="l" for="ttl">Nom de la soirée</label><input id="ttl" class="ttl" data-a="title" value="${esc(S.title||'')}" placeholder="Secret Santa St Charles" style="margin-bottom:18px">
    <form class="add" id="addf"><input id="nn" placeholder="Prénom" aria-label="Prénom" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>
    <div class="kidsw" role="group" aria-label="Type"><button class="chip" data-a="nk" data-v="0" aria-pressed="${!newKid}">Adulte</button><button class="chip" data-a="nk" data-v="1" aria-pressed="${newKid}">Enfant</button></div>`}
    ${list}
