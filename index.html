@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE: chaleureux, ludique, zéro friction — une soirée entre proches.
+   IDEA: des étiquettes cadeau suspendues ; on retourne la sienne.
+   PICTURE: la grille d'étiquettes nominatives est l'image ; la révélation est une grande étiquette.
+   COLOUR and TYPE: vert sapin dominant, blanc, rouge sucre d'orge en accent ; Fredoka + Nunito.
+   LAYOUT: une colonne centrée, max 860px, tout tient sur un téléphone. */
+:root{color-scheme:light dark;--bg:light-dark(#0f3b2e,#08241c);--ink:#fff;--soft:light-dark(#cfe3da,#a9c7ba);--card:light-dark(#ffffff,#13342a);--cink:light-dark(#12241e,#eef6f2);--muted:light-dark(#5b6f67,#9fb9ae);--red:#e63946;--red2:#c62835;--line:light-dark(#e2ebe7,#24493d);--kid:light-dark(#fff4d6,#3a3418);--kidink:light-dark(#8a5a00,#ffd77a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+button,input,select{font:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 56px}
+.btn{min-height:48px;border:0;border-radius:14px;padding:0 22px;font-weight:700;cursor:pointer;background:var(--red);color:#fff;font-size:17px}
+.btn:hover{background:var(--red2)}.btn:focus-visible,.tag:focus-visible,input:focus-visible,.link:focus-visible,select:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid rgba(255,255,255,.45)}.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.link{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{display:flex;align-items:center;gap:18px;margin-bottom:28px}
+.hero svg{flex:none;width:64px;height:64px}
+.hero h1{font-size:clamp(32px,7vw,52px)}
+.hero p{margin:6px 0 0;color:var(--soft);font-size:17px}
+.prompt{font-size:22px;font-family:Fredoka,sans-serif;font-weight:600;margin:0 0 16px}
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;padding-top:14px}
+.tag{position:relative;border:0;cursor:pointer;background:var(--card);color:var(--cink);min-height:88px;border-radius:10px 10px 16px 16px;padding:26px 14px 16px;font-family:Fredoka,sans-serif;font-weight:600;font-size:20px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .15s}
+.tag::before{content:"";position:absolute;top:10px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--line)}
+.tag::after{content:"";position:absolute;top:-14px;left:50%;width:2px;height:26px;background:var(--red);transform:rotate(8deg)}
+.tag:hover{transform:translateY(-3px) rotate(-1deg)}
+.empty{background:rgba(255,255,255,.08);border-radius:16px;padding:28px;text-align:center;color:var(--soft)}
+.empty h2{color:#fff;font-size:26px;margin-bottom:8px}
+.foot{margin-top:40px;display:flex;justify-content:center}
+</style>
+<style>
+.stage{display:grid;place-items:center;min-height:62vh;text-align:center}
+.big{background:var(--card);color:var(--cink);border-radius:18px 18px 28px 28px;padding:44px clamp(20px,6vw,56px) 34px;max-width:520px;width:100%;position:relative;box-shadow:0 10px 0 rgba(0,0,0,.2);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.big::before{content:"";position:absolute;top:16px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--bg)}
+@keyframes pop{from{transform:scale(.85) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+.big .who{color:var(--muted);font-size:17px;margin:14px 0 4px}
+.big .name{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(36px,9vw,52px);color:var(--red);line-height:1.05;word-break:break-word}
+.big .kid{margin-top:22px;padding:16px;border-radius:14px;background:var(--kid);color:var(--kidink)}
+.big .kid b{display:block;font-family:Fredoka,sans-serif;font-size:30px;line-height:1.1}
+.big .hint{color:var(--muted);font-size:14px;margin-top:22px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.ask h2{font-size:clamp(30px,7vw,44px);margin-bottom:10px}
+.ask p{color:var(--soft);margin:0}
+</style>
+<style>
+.panel{background:var(--card);color:var(--cink);border-radius:18px;padding:clamp(18px,4vw,32px);margin-top:8px}
+.panel h2{font-size:28px;margin-bottom:6px}
+.panel .sub{color:var(--muted);margin:0 0 20px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.add input,.plist input,.plist select,.ttl{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:transparent;color:var(--cink);font-size:16px}
+.kidsw{display:flex;gap:8px;margin:10px 0 22px;flex-wrap:wrap}
+.chip{min-height:44px;border:2px solid var(--line);border-radius:999px;padding:0 16px;background:transparent;color:var(--cink);cursor:pointer;font-weight:700}
+.chip[aria-pressed=true]{background:var(--cink);color:var(--card);border-color:var(--cink)}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.plist li{display:grid;grid-template-columns:minmax(0,1fr) 128px minmax(0,150px) 44px;gap:8px;align-items:center;padding:8px;border-radius:12px;background:light-dark(#f4f8f6,#0f2a22)}
+.plist .nm{font-weight:700;font-size:17px;padding-left:6px;word-break:break-word}
+.plist select,.plist input{min-height:44px}
+.del{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;font-size:22px}
+.del:hover{background:var(--red);color:#fff}
+.sum{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0 6px;color:var(--muted)}
+.sum b{color:var(--cink);font-size:20px}
+.msg{margin-top:16px;padding:12px 14px;border-radius:12px;background:light-dark(#fde8ea,#4a1a20);color:light-dark(#9b1c28,#ffc2c8)}
+.msg.ok{background:light-dark(#e3f4ec,#123d2e);color:light-dark(#1d6b48,#9fe3c2)}
+.panel .row{justify-content:flex-start}
+.panel .btn.ghost{color:var(--cink);border-color:var(--line)}
+.done{display:flex;gap:14px;align-items:center;padding:16px;border-radius:14px;background:light-dark(#e3f4ec,#123d2e);margin-bottom:18px}
+.done svg{flex:none}
+label.l{display:block;font-weight:700;margin:0 0 6px}
+@media(max-width:600px){.plist li{grid-template-columns:minmax(0,1fr) 44px}.plist li>.nm{grid-column:1}.plist li>select,.plist li>input{grid-column:1/-1;grid-row:auto}.plist li>.del{grid-column:2;grid-row:1}}
+</style>
+<div class="wrap" id="root">
+  <div class="hero"><h1>Secret Santa</h1></div>
+  <p style="color:var(--soft)">Chargement…</p>
+</div>
+
+<script id="app">
+{
+const b64u=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>{try{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))}catch(e){return null}};
+const DKEY='secret-santa-brouillon';
+const fromHash=()=>{const m=location.hash.match(/^#s=(.+)$/);return m?unb64u(m[1]):null};
+let S=fromHash(),guest=!!(S&&S.draw);
+if(!guest){try{S=JSON.parse(localStorage.getItem(DKEY))}catch(e){S=null}}
+if(!S||typeof S!=='object')S={title:'Secret Santa',people:[],draw:null};
+if(!Array.isArray(S.people))S.people=[];
+let view=guest?'home':'admin',cur=null,busy=false,msg=null,newKid=false,confirmReset=false,copied=false;
+const shareUrl=()=>location.href.split('#')[0]+'#s='+b64u({title:S.title,people:S.people.map(p=>({id:p.id,name:p.name,kid:p.kid})),draw:S.draw});
+window.addEventListener('hashchange',()=>{const n=fromHash();if(n&&n.draw){S=n;guest=true;view='home';cur=null;render()}});
+const root=document.getElementById('root');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).split('').reverse().join('');
+const dec=s=>{try{return JSON.parse(decodeURIComponent(escape(atob(s.split('').reverse().join('')))))}catch(e){return null}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const byId=id=>S.people.find(p=>p.id===id);
+const adults=()=>S.people.filter(p=>!p.kid);
+const kids=()=>S.people.filter(p=>p.kid);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fam=p=>(p.fam||'').trim().toLowerCase();
+const ok=(g,r)=>g.id!==r.id&&!(fam(g)&&fam(g)===fam(r));
+const keep=()=>{if(!guest){try{localStorage.setItem(DKEY,JSON.stringify(S))}catch(e){}}};
+const families=()=>[...new Set(S.people.map(p=>(p.fam||'').trim()).filter(Boolean))];
+
+const bow=`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" width="48" height="32" rx="5" fill="#e63946"/><rect x="5" y="18" width="54" height="12" rx="4" fill="#ff5a66"/><rect x="28" y="18" width="8" height="40" fill="#fff"/><path d="M32 18c-6-12-20-12-18-3 1 5 10 4 18 3zM32 18c6-12 20-12 18-3-1 5-10 4-18 3z" fill="#fff"/><rect x="5" y="28" width="54" height="3" fill="rgba(0,0,0,.15)"/></svg>`;
+const hero=(sub)=>`<header class="hero">${bow}<div><h1>${esc(S.title||'Secret Santa')}</h1>${sub?`<p>${sub}</p>`:''}</div></header>`;
+
+function runDraw(){
+  const A=adults(),K=kids();
+  if(A.length<2)return{err:'Il faut au moins 2 adultes pour faire un tirage.'};
+  for(let t=0;t<3000;t++){
+    const rec=shuffle(A);let good=true;
+    for(let i=0;i<A.length;i++)if(!ok(A[i],rec[i])){good=false;break}
+    if(!good)continue;
+    const map={};A.forEach((a,i)=>map[a.id]=[rec[i].id]);
+    const count={};A.forEach(a=>count[a.id]=0);
+    for(const k of shuffle(K)){
+      const el=shuffle(A.filter(a=>ok(a,k)));
+      if(!el.length){good=false;break}
+      el.sort((x,y)=>count[x.id]-count[y.id]);
+      map[el[0].id].push(k.id);count[el[0].id]++;
+    }
+    if(good)return{map};
+  }
+  return{err:'Impossible de trouver un tirage avec ces familles. Mets moins de monde dans la même famille, ou ajoute des adultes.'};
+}
+
+function save(okText){
+  if(!guest){try{localStorage.setItem(DKEY,JSON.stringify(S))}catch(e){}}
+  msg={t:okText,ok:true};copied=false;render();
+}
+
+function homeView(){
+  const d=S.draw&&dec(S.draw.data);
+  if(!d){
+    return hero('')+`<div class="empty"><h2>Le tirage n’a pas encore eu lieu</h2><p>Reviens un peu plus tard, l’organisateur prépare tout.</p></div><div class="foot"><button class="link" data-a="new">Organiser un Secret Santa</button></div>`;
+  }
+  const A=adults().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  return hero('Clique sur ton prénom pour découvrir à qui tu offres un cadeau.')+
+   `<p class="prompt">Qui es-tu ?</p><div class="tags">${A.map(a=>`<button class="tag" data-a="pick" data-id="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div>`+
+   `<div class="foot"><button class="link" data-a="${guest?'new':'admin'}">${guest?'Organiser mon propre Secret Santa':'Espace organisateur'}</button></div>`;
+}
+
+function confirmView(){
+  const p=byId(cur);
+  return `<div class="stage"><div class="ask"><h2>Tu es bien ${esc(p.name)} ?</h2><p>Vérifie que personne ne regarde ton écran.</p><div class="row"><button class="btn" data-a="reveal">Oui, je découvre</button><button class="btn ghost" data-a="home">Non, retour</button></div></div></div>`;
+}
+
+function revealView(){
+  const p=byId(cur),d=dec(S.draw.data)||{},ids=d[cur]||[];
+  const ad=ids.map(byId).filter(x=>x&&!x.kid),kd=ids.map(byId).filter(x=>x&&x.kid);
+  return `<div class="stage"><div><div class="big" role="status">
+   <div class="who">${esc(p.name)}, tu offres un cadeau à</div>
+   ${ad.map(x=>`<div class="name">${esc(x.name)}</div>`).join('')||'<div class="name">—</div>'}
+   ${kd.length?`<div class="kid">et ${kd.length>1?'aux enfants':'à l’enfant'}<b>${kd.map(x=>esc(x.name)).join(' et ')}</b></div>`:''}
+   <div class="hint">Garde le secret ! Pense à cacher l’écran avant de rendre le téléphone.</div>
+  </div><div class="row"><button class="btn ghost" data-a="home">Cacher et revenir à la liste</button></div></div></div>`;
+}
+
+function adminView(){
+  const A=adults(),K=kids(),F=families();
+  const fl=`<datalist id="fams">${F.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
+  const list=S.people.length?`<ul class="plist">${S.people.map(p=>`<li>
+     <span class="nm">${esc(p.name)}</span>
+     <select data-a="kind" data-id="${esc(p.id)}" aria-label="Adulte ou enfant pour ${esc(p.name)}" ${S.draw?'disabled':''}><option value="a" ${p.kid?'':'selected'}>Adulte</option><option value="k" ${p.kid?'selected':''}>Enfant</option></select>
+     <input list="fams" data-a="fam" data-id="${esc(p.id)}" value="${esc(p.fam||'')}" placeholder="Famille (option)" aria-label="Famille de ${esc(p.name)}" ${S.draw?'disabled':''}>
+     <button class="del" data-a="del" data-id="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}" ${S.draw?'disabled':''}>×</button></li>`).join('')}</ul>${fl}`:`<p class="sub">Personne pour l’instant. Ajoute les invités ci-dessus.</p>`;
+  const done=S.draw?`<div class="done"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#2a9d6f"/><path d="M10 18.5l5 5 11-11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Tirage effectué${S.draw.at?' le '+esc(S.draw.at):''}.</b><br>Les résultats sont cachés, même pour toi. Envoie ce lien à tes invités : chacun clique sur son prénom.</div></div>
+   <label class="l" for="shl">Lien à partager</label><div class="add" style="margin-bottom:6px"><input id="shl" readonly value="${esc(shareUrl())}" aria-label="Lien à partager"><button class="btn" data-a="copy">${copied?'Copié !':'Copier'}</button></div>`:'';
+  const actions=S.draw?
+    (confirmReset?`<div class="row"><span style="align-self:center;font-weight:700">Annuler le tirage actuel ?</span><button class="btn" data-a="reset">Oui, annuler</button><button class="btn ghost" data-a="noreset">Non</button></div>`
+     :`<div class="row"><button class="btn" data-a="open">Ouvrir la page des invités</button><button class="btn ghost" data-a="askreset">Modifier la liste / refaire le tirage</button></div>`)
+    :`<div class="row"><button class="btn" data-a="draw" ${busy?'disabled':''}>Lancer le tirage au sort</button></div>`;
+  return hero('Espace organisateur')+`<section class="panel">${done}
+   ${S.draw?'':`<h2>Les invités</h2><p class="sub">Les adultes offrent un cadeau à un autre adulte, et parfois à un enfant. Les enfants reçoivent sans offrir.</p>
+   <label class="l" for="ttl">Nom de la soirée</label><input id="ttl" class="ttl" data-a="title" value="${esc(S.title||'')}" placeholder="Secret Santa" style="margin-bottom:18px">
+   <form class="add" id="addf"><input id="nn" placeholder="Prénom" aria-label="Prénom" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>
+   <div class="kidsw" role="group" aria-label="Type"><button class="chip" data-a="nk" data-v="0" aria-pressed="${!newKid}">Adulte</button><button class="chip" data-a="nk" data-v="1" aria-pressed="${newKid}">Enfant</button></div>`}
+   ${list}
+   <div class="sum"><span><b>${A.length}</b> adulte${A.length>1?'s':''}</span><span><b>${K.length}</b> enfant${K.length>1?'s':''}</span>${K.length&&A.length?`<span>≈ ${Math.ceil(K.length/A.length)} enfant max par adulte</span>`:''}</div>
+   ${S.draw?'':'<p class="sub" style="margin:4px 0 0;font-size:14px">Famille (optionnel) : les personnes d’une même famille ne se tirent pas entre elles (ex. un couple, ou des parents et leurs enfants).</p>'}
+   ${actions}
+   ${msg?`<div class="msg ${msg.ok?'ok':''}">${esc(msg.t)}</div>`:''}
+  </section>`;
+}
+
+function render(){
+  root.innerHTML=view==='admin'?adminView():view==='confirm'?confirmView():view==='reveal'?revealView():homeView();
+  if(view==='admin'){const n=document.getElementById('nn');if(n&&!busy&&document.activeElement===document.body)n.focus({preventScroll:true})}
+  window.scrollTo(0,0);
+}
+
+root.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==='pick'){cur=id;view='confirm'}
+  else if(a==='reveal'){view='reveal'}
+  else if(a==='home'){cur=null;view='home';msg=null}
+  else if(a==='admin'){view='admin';msg=null}
+  else if(a==='new'){location.href=location.href.split('#')[0];return}
+  else if(a==='open'){location.hash='s='+shareUrl().split('#s=')[1];return}
+  else if(a==='copy'){const u=shareUrl(),inp=document.getElementById('shl');const done=()=>{copied=true;render()};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>{inp.select();try{document.execCommand('copy');done()}catch(err){}});else{inp.select();try{document.execCommand('copy');done()}catch(err){}}return}
+  else if(a==='nk'){newKid=b.dataset.v==='1';e.preventDefault()}
+  else if(a==='del'){S.people=S.people.filter(p=>p.id!==id)}
+  else if(a==='askreset'){confirmReset=true}
+  else if(a==='noreset'){confirmReset=false}
+  else if(a==='reset'){confirmReset=false;S.draw=null;save('Tirage annulé. Tu peux modifier la liste et relancer.');return}
+  else if(a==='draw'){
+    const r=runDraw();
+    if(r.err){msg={t:r.err,ok:false};render();return}
+    const now=new Date();
+    S.draw={at:now.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' à '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),data:enc(r.map)};
+    save('C’est tiré ! Copie le lien ci-dessus et envoie-le à tes invités.');return;
+  }
+  else return;
+  keep();render();
+});
+root.addEventListener('submit',e=>{
+  e.preventDefault();const n=document.getElementById('nn'),v=n.value.trim();if(!v)return;
+  if(S.people.some(p=>p.name.toLowerCase()===v.toLowerCase())){msg={t:'« '+v+' » est déjà dans la liste.',ok:false};render();return}
+  S.people.push({id:uid(),name:v.slice(0,40),kid:newKid,fam:''});msg=null;keep();render();
+  const m=document.getElementById('nn');if(m)m.focus();
+});
+root.addEventListener('change',e=>{
+  const t=e.target,a=t.dataset.a,p=byId(t.dataset.id);
+  if(a==='kind'&&p){p.kid=t.value==='k';keep();render()}
+});
+root.addEventListener('input',e=>{
+  const t=e.target,a=t.dataset.a;
+  if(a==='fam'){const p=byId(t.dataset.id);if(p)p.fam=t.value.slice(0,30)}
+  if(a==='title'){S.title=t.value.slice(0,50)}
+  keep();
+});
+
+render();
+
+}
+</script>
+</body>
+</html>
