@@ -111,6 +111,7 @@ const kids=()=>S.people.filter(p=>p.kid);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const fam=p=>(p.fam||'').trim().toLowerCase();
 const ok=(g,r)=>g.id!==r.id&&!(fam(g)&&fam(g)===fam(r));
+const changed=()=>{if(S.draw){S.draw=null;confirmReset=false;msg={t:'Liste modifiée : le tirage précédent est annulé. Relance le tirage et renvoie le nouveau lien.',ok:false}}};
 const keep=()=>{if(!guest){try{localStorage.setItem(DKEY,JSON.stringify(S))}catch(e){}}};
 const families=()=>[...new Set(S.people.map(p=>(p.fam||'').trim()).filter(Boolean))];
 
@@ -174,9 +175,9 @@ function adminView(){
   const fl=`<datalist id="fams">${F.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
   const list=S.people.length?`<ul class="plist">${S.people.map(p=>`<li>
      <span class="nm">${esc(p.name)}</span>
-     <select data-a="kind" data-id="${esc(p.id)}" aria-label="Adulte ou enfant pour ${esc(p.name)}" ${S.draw?'disabled':''}><option value="a" ${p.kid?'':'selected'}>Adulte</option><option value="k" ${p.kid?'selected':''}>Enfant</option></select>
-     <input list="fams" data-a="fam" data-id="${esc(p.id)}" value="${esc(p.fam||'')}" placeholder="Famille (option)" aria-label="Famille de ${esc(p.name)}" ${S.draw?'disabled':''}>
-     <button class="del" data-a="del" data-id="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}" ${S.draw?'disabled':''}>×</button></li>`).join('')}</ul>${fl}`:`<p class="sub">Personne pour l’instant. Ajoute les invités ci-dessus.</p>`;
+     <select data-a="kind" data-id="${esc(p.id)}" aria-label="Adulte ou enfant pour ${esc(p.name)}"><option value="a" ${p.kid?'':'selected'}>Adulte</option><option value="k" ${p.kid?'selected':''}>Enfant</option></select>
+     <input list="fams" data-a="fam" data-id="${esc(p.id)}" value="${esc(p.fam||'')}" placeholder="Famille (option)" aria-label="Famille de ${esc(p.name)}">
+     <button class="del" data-a="del" data-id="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">×</button></li>`).join('')}</ul>${fl}`:`<p class="sub">Personne pour l’instant. Ajoute les invités ci-dessus.</p>`;
   const done=S.draw?`<div class="done"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#2a9d6f"/><path d="M10 18.5l5 5 11-11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Tirage effectué${S.draw.at?' le '+esc(S.draw.at):''}.</b><br>Les résultats sont cachés, même pour toi. Envoie ce lien à tes invités : chacun clique sur son prénom.</div></div>
    <label class="l" for="shl">Lien à partager</label><div class="add" style="margin-bottom:6px"><input id="shl" readonly value="${esc(shareUrl())}" aria-label="Lien à partager"><button class="btn" data-a="copy">${copied?'Copié !':'Copier'}</button></div>`:'';
   const actions=S.draw?
@@ -184,13 +185,13 @@ function adminView(){
      :`<div class="row"><button class="btn" data-a="open">Ouvrir la page des invités</button><button class="btn ghost" data-a="askreset">Modifier la liste / refaire le tirage</button></div>`)
     :`<div class="row"><button class="btn" data-a="draw" ${busy?'disabled':''}>Lancer le tirage au sort</button></div>`;
   return hero('Espace organisateur')+`<section class="panel">${done}
-   ${S.draw?'':`<h2>Les invités</h2><p class="sub">Les adultes offrent un cadeau à un autre adulte, et parfois à un enfant. Les enfants reçoivent sans offrir.</p>
+   <h2>Les invités</h2><p class="sub">Les adultes offrent un cadeau à un autre adulte, et parfois à un enfant. Les enfants reçoivent sans offrir.</p>
    <label class="l" for="ttl">Nom de la soirée</label><input id="ttl" class="ttl" data-a="title" value="${esc(S.title||'')}" placeholder="Secret Santa St Charles" style="margin-bottom:18px">
    <form class="add" id="addf"><input id="nn" placeholder="Prénom" aria-label="Prénom" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>
-   <div class="kidsw" role="group" aria-label="Type"><button class="chip" data-a="nk" data-v="0" aria-pressed="${!newKid}">Adulte</button><button class="chip" data-a="nk" data-v="1" aria-pressed="${newKid}">Enfant</button></div>`}
+   <div class="kidsw" role="group" aria-label="Type"><button class="chip" data-a="nk" data-v="0" aria-pressed="${!newKid}">Adulte</button><button class="chip" data-a="nk" data-v="1" aria-pressed="${newKid}">Enfant</button></div>
    ${list}
    <div class="sum"><span><b>${A.length}</b> adulte${A.length>1?'s':''}</span><span><b>${K.length}</b> enfant${K.length>1?'s':''}</span>${K.length&&A.length?`<span>≈ ${Math.ceil(K.length/A.length)} enfant max par adulte</span>`:''}</div>
-   ${S.draw?'':'<p class="sub" style="margin:4px 0 0;font-size:14px">Famille (optionnel) : les personnes d’une même famille ne se tirent pas entre elles (ex. un couple, ou des parents et leurs enfants).</p>'}
+   ${'<p class="sub" style="margin:4px 0 0;font-size:14px">Famille (optionnel) : les personnes d’une même famille ne se tirent pas entre elles (ex. un couple, ou des parents et leurs enfants).</p>'}
    ${actions}
    ${msg?`<div class="msg ${msg.ok?'ok':''}">${esc(msg.t)}</div>`:''}
   </section>`;
@@ -214,7 +215,7 @@ root.addEventListener('click',e=>{
   else if(a==='copy'){const u=shareUrl(),inp=document.getElementById('shl');const done=()=>{copied=true;render()};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>{inp.select();try{document.execCommand('copy');done()}catch(err){}});else{inp.select();try{document.execCommand('copy');done()}catch(err){}}return}
   else if(a==='nk'){newKid=b.dataset.v==='1';e.preventDefault()}
-  else if(a==='del'){S.people=S.people.filter(p=>p.id!==id)}
+  else if(a==='del'){S.people=S.people.filter(p=>p.id!==id);changed()}
   else if(a==='askreset'){confirmReset=true}
   else if(a==='noreset'){confirmReset=false}
   else if(a==='reset'){confirmReset=false;S.draw=null;save('Tirage annulé. Tu peux modifier la liste et relancer.');return}
@@ -231,12 +232,13 @@ root.addEventListener('click',e=>{
 root.addEventListener('submit',e=>{
   e.preventDefault();const n=document.getElementById('nn'),v=n.value.trim();if(!v)return;
   if(S.people.some(p=>p.name.toLowerCase()===v.toLowerCase())){msg={t:'« '+v+' » est déjà dans la liste.',ok:false};render();return}
-  S.people.push({id:uid(),name:v.slice(0,40),kid:newKid,fam:''});msg=null;keep();render();
+  msg=null;S.people.push({id:uid(),name:v.slice(0,40),kid:newKid,fam:''});changed();keep();render();
   const m=document.getElementById('nn');if(m)m.focus();
 });
 root.addEventListener('change',e=>{
   const t=e.target,a=t.dataset.a,p=byId(t.dataset.id);
-  if(a==='kind'&&p){p.kid=t.value==='k';keep();render()}
+  if(a==='kind'&&p){p.kid=t.value==='k';changed();keep();render()}
+  if(a==='fam'&&p&&S.draw){changed();keep();render()}
 });
 root.addEventListener('input',e=>{
   const t=e.target,a=t.dataset.a;
