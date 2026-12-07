@@ -80,6 +80,15 @@ button,input,select{font:inherit}
 .done{display:flex;gap:14px;align-items:center;padding:16px;border-radius:14px;background:light-dark(#e3f4ec,#123d2e);margin-bottom:18px}
 .done svg{flex:none}
 label.l{display:block;font-weight:700;margin:0 0 6px}
+.ex{margin-top:28px;padding-top:22px;border-top:2px solid var(--line)}
+.ex h3{font-size:22px;margin-bottom:4px}
+.exf{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.exf select{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card);color:var(--cink);font-size:16px}
+.exf span{font-weight:700;color:var(--muted)}
+.exl{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.exl li{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;border-radius:999px;background:light-dark(#fde8ea,#4a1a20);color:light-dark(#9b1c28,#ffc2c8);font-weight:700}
+.exl .del{width:36px;height:36px;font-size:20px;color:inherit}
+@media(max-width:600px){.exf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.exf span{display:none}.exf .btn{grid-column:1/-1}}
 @media(max-width:600px){.plist li{grid-template-columns:minmax(0,1fr) 44px}.plist li>.nm{grid-column:1}.plist li>select,.plist li>input{grid-column:1/-1;grid-row:auto}.plist li>.del{grid-column:2;grid-row:1}}
 </style>
 <div class="wrap" id="root">
@@ -97,6 +106,8 @@ let S=fromHash(),guest=!!(S&&S.draw);
 if(!guest){try{S=JSON.parse(localStorage.getItem(DKEY))}catch(e){S=null}}
 if(!S||typeof S!=='object')S={title:'Secret Santa St Charles',people:[],draw:null};
 if(!Array.isArray(S.people))S.people=[];
+if(!Array.isArray(S.excl))S.excl=[];
+let exA='',exB='';
 let view=guest?'home':'admin',cur=null,busy=false,msg=null,newKid=false,confirmReset=false,copied=false;
 const shareUrl=()=>location.href.split('#')[0]+'#s='+b64u({title:S.title,people:S.people.map(p=>({id:p.id,name:p.name,kid:p.kid})),draw:S.draw});
 window.addEventListener('hashchange',()=>{const n=fromHash();if(n&&n.draw){S=n;guest=true;view='home';cur=null;render()}});
@@ -110,7 +121,8 @@ const adults=()=>S.people.filter(p=>!p.kid);
 const kids=()=>S.people.filter(p=>p.kid);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const fam=p=>(p.fam||'').trim().toLowerCase();
-const ok=(g,r)=>g.id!==r.id&&!(fam(g)&&fam(g)===fam(r));
+const excluded=(a,b)=>(S.excl||[]).some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+const ok=(g,r)=>g.id!==r.id&&!(fam(g)&&fam(g)===fam(r))&&!excluded(g.id,r.id);
 const changed=()=>{if(S.draw){S.draw=null;confirmReset=false;msg={t:'Liste modifiée : le tirage précédent est annulé. Relance le tirage et renvoie le nouveau lien.',ok:false}}};
 const keep=()=>{if(!guest){try{localStorage.setItem(DKEY,JSON.stringify(S))}catch(e){}}};
 const families=()=>[...new Set(S.people.map(p=>(p.fam||'').trim()).filter(Boolean))];
@@ -170,6 +182,18 @@ function revealView(){
   </div><div class="row"><button class="btn ghost" data-a="home">Cacher et revenir à la liste</button></div></div></div>`;
 }
 
+function exclView(){
+  if(S.people.length<2)return '';
+  const all=S.people.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  const A=byId(exA);
+  const optsA=all.map(p=>`<option value="${esc(p.id)}" ${p.id===exA?'selected':''}>${esc(p.name)}${p.kid?' (enfant)':''}</option>`).join('');
+  const optsB=all.filter(p=>p.id!==exA&&!(A&&A.kid&&p.kid)).map(p=>`<option value="${esc(p.id)}" ${p.id===exB?'selected':''}>${esc(p.name)}${p.kid?' (enfant)':''}</option>`).join('');
+  const list=S.excl.map(([x,y],i)=>{const X=byId(x),Y=byId(y);return X&&Y?`<li>${esc(X.name)} ↔ ${esc(Y.name)}<button class="del" data-a="exdel" data-i="${i}" aria-label="Supprimer l’exclusion ${esc(X.name)} et ${esc(Y.name)}">×</button></li>`:''}).join('');
+  return `<div class="ex"><h3>Exclusions</h3><p class="sub">Ces deux personnes ne pourront pas se tirer, dans un sens comme dans l’autre.</p>
+   <div class="exf"><select data-a="exA" aria-label="Première personne"><option value="">Choisir…</option>${optsA}</select><span>↔</span><select data-a="exB" aria-label="Deuxième personne"><option value="">Choisir…</option>${optsB}</select><button class="btn" data-a="exadd">Exclure</button></div>
+   ${list?`<ul class="exl">${list}</ul>`:''}</div>`;
+}
+
 function adminView(){
   const A=adults(),K=kids(),F=families();
   const fl=`<datalist id="fams">${F.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
@@ -192,6 +216,7 @@ function adminView(){
    ${list}
    <div class="sum"><span><b>${A.length}</b> adulte${A.length>1?'s':''}</span><span><b>${K.length}</b> enfant${K.length>1?'s':''}</span>${K.length&&A.length?`<span>≈ ${Math.ceil(K.length/A.length)} enfant max par adulte</span>`:''}</div>
    ${'<p class="sub" style="margin:4px 0 0;font-size:14px">Famille (optionnel) : les personnes d’une même famille ne se tirent pas entre elles (ex. un couple, ou des parents et leurs enfants).</p>'}
+   ${exclView()}
    ${actions}
    ${msg?`<div class="msg ${msg.ok?'ok':''}">${esc(msg.t)}</div>`:''}
   </section>`;
@@ -215,7 +240,16 @@ root.addEventListener('click',e=>{
   else if(a==='copy'){const u=shareUrl(),inp=document.getElementById('shl');const done=()=>{copied=true;render()};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>{inp.select();try{document.execCommand('copy');done()}catch(err){}});else{inp.select();try{document.execCommand('copy');done()}catch(err){}}return}
   else if(a==='nk'){newKid=b.dataset.v==='1';e.preventDefault()}
-  else if(a==='del'){S.people=S.people.filter(p=>p.id!==id);changed()}
+  else if(a==='del'){S.people=S.people.filter(p=>p.id!==id);S.excl=S.excl.filter(([x,y])=>x!==id&&y!==id);changed()}
+  else if(a==='exdel'){S.excl.splice(+b.dataset.i,1);changed()}
+  else if(a==='exadd'){
+    const A=byId(exA),B=byId(exB);
+    if(!A||!B){msg={t:'Choisis deux personnes pour l’exclusion.',ok:false}}
+    else if(A.id===B.id){msg={t:'Choisis deux personnes différentes.',ok:false}}
+    else if(A.kid&&B.kid){msg={t:'Deux enfants ne s’offrent rien : pas besoin d’exclusion.',ok:false}}
+    else if(excluded(A.id,B.id)){msg={t:'Cette exclusion existe déjà.',ok:false}}
+    else{S.excl.push([A.id,B.id]);exA='';exB='';msg=null;changed()}
+  }
   else if(a==='askreset'){confirmReset=true}
   else if(a==='noreset'){confirmReset=false}
   else if(a==='reset'){confirmReset=false;S.draw=null;save('Tirage annulé. Tu peux modifier la liste et relancer.');return}
@@ -239,6 +273,8 @@ root.addEventListener('change',e=>{
   const t=e.target,a=t.dataset.a,p=byId(t.dataset.id);
   if(a==='kind'&&p){p.kid=t.value==='k';changed();keep();render()}
   if(a==='fam'&&p&&S.draw){changed();keep();render()}
+  if(a==='exA'){exA=t.value;render()}
+  if(a==='exB'){exB=t.value}
 });
 root.addEventListener('input',e=>{
   const t=e.target,a=t.dataset.a;
